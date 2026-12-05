@@ -22,21 +22,33 @@ The goal of BookApp is to provide a digital platform for students that helps the
 * Visual Studio 2022 (or another IDE of your choice)
 * The EF Core tool: `dotnet tool install --global dotnet-ef --version "9.*"`
 
+### Solution structure
+
+| Project | Responsibility | References |
+|---|---|---|
+| `BookApp.Contracts` | Request/response DTOs and validation rules shared by the API and the Client | none |
+| `BookApp.Domain` | Entities, enums and repository interfaces | none |
+| `BookApp.Application` | Services (business logic), mappings and password hashing | Contracts, Domain |
+| `BookApp.DAL` | EF Core `DbContext`, entity configurations, migrations, repository implementations | Domain |
+| `BookApp.API` | ASP.NET Core Web API: controllers, cookie authentication, composition root | Application, DAL, Contracts |
+| `BookApp.Tests` | Unit and integration tests | API, Application, DAL, Domain, Contracts |
+| `Client` | Blazor WebAssembly frontend | Contracts |
+
 ### Dependencies
 
 NuGet restores these automatically when you build, so you don't need to install them manually:
 
-* Microsoft.AspNetCore.OpenApi
-* Swashbuckle.AspNetCore.SwaggerUI
-* Microsoft.EntityFrameworkCore.SqlServer
-* Microsoft.EntityFrameworkCore.Design
-* BCrypt.Net-Next
+* `BookApp.Contracts`: none
+* `BookApp.API`: Microsoft.AspNetCore.OpenApi, Swashbuckle.AspNetCore.SwaggerUI, Microsoft.EntityFrameworkCore.Design
+* `BookApp.Application`: BCrypt.Net-Next, Microsoft.Extensions.DependencyInjection.Abstractions
+* `BookApp.DAL`: Microsoft.EntityFrameworkCore.SqlServer
+* `BookApp.Tests`: xunit, Microsoft.AspNetCore.Mvc.Testing, Microsoft.EntityFrameworkCore.InMemory
 
 ### Connection string (User Secrets)
 
 The connection string is not stored in the repository. Each developer sets their own:
 
-1. In Visual Studio, right-click the **WebAPI** project and choose **Manage User Secrets**.
+1. In Visual Studio, right-click the **BookApp.API** project and choose **Manage User Secrets**.
 2. Paste the following between the existing `{}` brackets, replacing the server name and database name to your own:
 
 ```json
@@ -51,44 +63,46 @@ In JSON the backslash must be doubled (`\\`).
 Alternatively, use the terminal from the folder with `BookApp.sln`:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=DatabaseName;Trusted_Connection=True;TrustServerCertificate=True" --project WebAPI
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=DatabaseName;Trusted_Connection=True;TrustServerCertificate=True" --project BookApp.API
 ```
 
 ### Migrations
 
 After setting the connection string, create the database from the existing migrations:
 
+Migrations live in `BookApp.DAL`, while `BookApp.API` is the startup project:
+
 ```bash
-dotnet ef database update --project WebAPI
+dotnet ef database update --project BookApp.DAL --startup-project BookApp.API
 ```
 
 To add a new migration after changing an entity:
 
 ```bash
-dotnet ef migrations add MigrationName --project WebAPI
-dotnet ef database update --project WebAPI
+dotnet ef migrations add MigrationName --project BookApp.DAL --startup-project BookApp.API
+dotnet ef database update --project BookApp.DAL --startup-project BookApp.API
 ```
 
 ### Running the application
 
-The solution has two projects that must run at the same time: **WebAPI** (backend) and **Client** (Blazor WebAssembly frontend). Run each in its own terminal from the folder with `BookApp.sln`:
+The solution has two projects that must run at the same time: **BookApp.API** (backend) and **Client** (Blazor WebAssembly frontend). Run each in its own terminal from the folder with `BookApp.sln`:
 
 ```bash
-dotnet run --project WebAPI
+dotnet run --project BookApp.API
 dotnet run --project Client
 ```
 
-or in Visual Studio right-click the solution, choose **Configure Startup Projects**, select **Multiple startup projects** and set both **WebAPI** and **Client** to **Start**.
+or in Visual Studio right-click the solution, choose **Configure Startup Projects**, select **Multiple startup projects** and set both **BookApp.API** and **Client** to **Start**.
 
 | Project | URL |
 |---|---|
-| WebAPI (Swagger UI) | `http://localhost:5163/swagger` |
+| BookApp.API (Swagger UI) | `http://localhost:5163/swagger` |
 | Client | `http://localhost:5218` |
 
 These ports are fixed in each project's `Properties/launchSettings.json`. If you change one, also update:
 
 * `Client/wwwroot/appsettings.json` → `ApiBaseUrl` (where the client sends requests)
-* `WebAPI/appsettings.json` → `Cors:AllowedOrigins` (which client address the API accepts)
+* `BookApp.API/appsettings.json` → `Cors:AllowedOrigins` (which client address the API accepts)
 
 ## Git workflow
 
