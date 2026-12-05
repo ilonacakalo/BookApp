@@ -9,4 +9,4 @@ public class CookieHandler : DelegatingHandler
         request.SetBrowserRequestCredentials(BrowserRequestCredentials.Include);
         return base.SendAsync(request, cancellationToken);
     }
-}
+}

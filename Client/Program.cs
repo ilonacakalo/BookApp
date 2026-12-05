@@ -21,4 +21,4 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<AuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<AuthStateProvider>());
 
-await builder.Build().RunAsync();
+await builder.Build().RunAsync();

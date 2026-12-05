@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @using System.Net.Http.Json
 @using Microsoft.AspNetCore.Authorization
+@using BookApp.Contracts
 @using Client.Models
 @using Client.Services
 @inject HttpClient Http
@@ -79,7 +80,7 @@
 </div>
 @code {
     private UpdateProfileRequest profile = new();
-    private ChangePasswordRequest password = new();
+    private ChangePasswordForm password = new();
     private bool loading = true;
     private string? profileMessage;
     private string? passwordMessage;
@@ -127,11 +128,11 @@
     {
         try
         {
-            var response = await Http.PostAsJsonAsync("api/profile/change-password", password);
+            var response = await Http.PostAsJsonAsync("api/profile/change-password", (ChangePasswordRequest)password);
             if (response.IsSuccessStatusCode)
             {
                 passwordMessage = "Password changed.";
-                password = new ChangePasswordRequest();
+                password = new ChangePasswordForm();
             }
             else
             {
@@ -143,4 +144,4 @@
             passwordMessage = "Can't reach the server. Please try again later.";
         }
     }
-}
+}

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
-using Client.Models;
+using BookApp.Contracts;
 using Microsoft.AspNetCore.Components.Authorization;
 
 namespace Client.Services;
@@ -98,4 +98,4 @@ public class AuthStateProvider : AuthenticationStateProvider
         var identity = new ClaimsIdentity(claims, "Cookies");
         return new AuthenticationState(new ClaimsPrincipal(identity));
     }
-}
+}
