@@ -15,7 +15,7 @@ namespace BookApp.DAL.Configurations
         {
             builder.ToTable("Authors");
             builder.Property(a => a.Name).IsRequired().HasMaxLength(256);
-            builder.HasIndex(a => a.Name);
+            builder.HasIndex(a => a.Name).IsUnique();
         }
     }
 }

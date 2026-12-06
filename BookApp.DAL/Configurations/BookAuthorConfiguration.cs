@@ -20,7 +20,7 @@ namespace BookApp.DAL.Configurations
             builder.HasOne(ba => ba.Book)
                 .WithMany(b => b.BookAuthors)
                 .HasForeignKey(ba => ba.BookId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(ba => ba.Author)
                 .WithMany(a => a.BookAuthors)
