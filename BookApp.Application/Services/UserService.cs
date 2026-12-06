@@ -2,7 +2,7 @@ using BookApp.Application.Mappings;
 using BookApp.Application.Security;
 using BookApp.Contracts;
 using BookApp.Domain.Entities;
-using BookApp.Domain.Repositories;
+using BookApp.Domain.Interfaces;
 
 namespace BookApp.Application.Services;
 

@@ -2,7 +2,7 @@ using BookApp.Contracts;
 using BookApp.Application.Security;
 using BookApp.Application.Services;
 using BookApp.Domain.Entities;
-using BookApp.Domain.Repositories;
+using BookApp.Domain.Interfaces;
 
 namespace BookApp.Tests.Unit;
 

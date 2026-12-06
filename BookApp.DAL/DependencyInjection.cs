@@ -1,6 +1,6 @@
 using BookApp.DAL.Data;
 using BookApp.DAL.Repositories;
-using BookApp.Domain.Repositories;
+using BookApp.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,5 +1,5 @@
 using BookApp.DAL.Data;
-using BookApp.Domain.Repositories;
+using BookApp.Domain.Interfaces;
 
 namespace BookApp.DAL.Repositories;
 

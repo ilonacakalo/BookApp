@@ -1,6 +1,6 @@
 using BookApp.Domain.Entities;
 
-namespace BookApp.Domain.Repositories;
+namespace BookApp.Domain.Interfaces;
 
 public interface IUserRepository : IRepository<User>
 {
