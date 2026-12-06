@@ -1,4 +1,4 @@
-namespace BookApp.Domain.Repositories;
+namespace BookApp.Domain.Interfaces;
 
 public interface IUnitOfWork
 {
