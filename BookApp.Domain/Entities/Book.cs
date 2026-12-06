@@ -16,7 +16,7 @@ namespace BookApp.Domain.Entities
         public string? Isbn { get; set; }
         public string? CoverImageUrl { get; set; }
         public bool IsArchived { get; set; } = false;
-        public DateTime CreationAt { get; set; }
+        public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         public ICollection<BookAuthor> BookAuthors { get; set; } = new List<BookAuthor>();
         public ICollection<BookSubject> BookSubjects { get; set; } = new List<BookSubject>();

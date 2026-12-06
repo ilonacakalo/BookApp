@@ -18,7 +18,7 @@ namespace BookApp.DAL.Configurations
             builder.Property(b => b.Description).HasMaxLength(500);
             builder.Property(b => b.Isbn).HasMaxLength(13);
             builder.Property(b => b.CoverImageUrl).HasMaxLength(2048);
-            builder.Property(b => b.CreationAt).IsRequired();
+            builder.Property(b => b.CreatedAt).IsRequired();
             builder.Property(b => b.UpdatedAt).IsRequired();
             builder.Property(b => b.IsArchived).HasDefaultValue(false);
 
