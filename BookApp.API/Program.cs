@@ -1,6 +1,8 @@
 using BookApp.API.Services;
 using BookApp.Application;
+using BookApp.Application.Security;
 using BookApp.DAL;
+using BookApp.DAL.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -62,6 +64,9 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint("/openapi/v1.json", "api");
     });
+
+    var passwordService = app.Services.GetRequiredService<IPasswordService>();
+    await app.Services.SeedDevelopmentDataAsync(passwordService.Hash);
 }
 
 app.UseCors("Client");

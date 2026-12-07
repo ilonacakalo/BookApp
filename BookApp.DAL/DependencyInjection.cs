@@ -1,5 +1,7 @@
 using BookApp.DAL.Data;
 using BookApp.DAL.Repositories;
+using BookApp.DAL.Search.Filters;
+using BookApp.DAL.Search.Sorting;
 using BookApp.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +16,17 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IBookSearchRepository, BookSearchRepository>();
+        services.AddScoped<ISubjectReadRepository, SubjectReadRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddSingleton<IBookSearchFilter, TextSearchFilter>();
+        services.AddSingleton<IBookSearchFilter, SubjectFilter>();
+        services.AddSingleton<IBookSearchFilter, AvailabilityFilter>();
+
+        services.AddSingleton<IBookSortStrategy, TitleSortStrategy>();
+        services.AddSingleton<IBookSortStrategy, RatingSortStrategy>();
+        services.AddSingleton<IBookSortStrategy, NewestSortStrategy>();
 
         return services;
     }

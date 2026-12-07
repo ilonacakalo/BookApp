@@ -21,4 +21,8 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<AuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<AuthStateProvider>());
 
+builder.Services.AddScoped<IBookSearchApiClient, BookSearchApiClient>();
+builder.Services.AddScoped<ISubjectApiClient, SubjectApiClient>();
+builder.Services.AddScoped<ISessionExpiryHandler, SessionExpiryHandler>();
+
 await builder.Build().RunAsync();
