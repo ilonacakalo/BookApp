@@ -10,6 +10,8 @@ public static class DependencyInjection
     {
         services.AddSingleton<IPasswordService, BCryptPasswordService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IBookSearchService, BookSearchService>();
+        services.AddScoped<ISubjectService, SubjectService>();
 
         return services;
     }

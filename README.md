@@ -27,9 +27,9 @@ The goal of BookApp is to provide a digital platform for students that helps the
 | Project | Responsibility | References |
 |---|---|---|
 | `BookApp.Contracts` | Request/response DTOs and validation rules shared by the API and the Client | none |
-| `BookApp.Domain` | Entities, enums and repository interfaces | none |
+| `BookApp.Domain` | Entities, enums, repository interfaces and the read models they return (`Models/`) | none |
 | `BookApp.Application` | Services (business logic), mappings and password hashing | Contracts, Domain |
-| `BookApp.DAL` | EF Core `DbContext`, entity configurations, migrations, repository implementations | Domain |
+| `BookApp.DAL` | EF Core `DbContext`, entity configurations, migrations, repository implementations, Development sample data | Domain |
 | `BookApp.API` | ASP.NET Core Web API: controllers, cookie authentication, composition root | Application, DAL, Contracts |
 | `BookApp.Tests` | Unit and integration tests | API, Application, DAL, Domain, Contracts |
 | `Client` | Blazor WebAssembly frontend | Contracts |
@@ -103,6 +103,12 @@ These ports are fixed in each project's `Properties/launchSettings.json`. If you
 
 * `Client/wwwroot/appsettings.json` → `ApiBaseUrl` (where the client sends requests)
 * `BookApp.API/appsettings.json` → `Cors:AllowedOrigins` (which client address the API accepts)
+
+### Sample data (Development only)
+
+When **BookApp.API** starts in the Development environment and the `Books` table is empty, it adds sample books with authors, course topics, ratings and borrowable copies, so search, filtering and sorting can be tried right away. It also adds three demo users (`demo_ana`, `demo_ivo`, `demo_petra`) with the password `Demo1234`.
+
+Apply the migrations first with `dotnet ef database update --project BookApp.DAL --startup-project BookApp.API` (see Migrations): the sample data is skipped while migrations are pending. It is never added in tests or other environments and is not part of any migration.
 
 ## Git workflow
 

@@ -20,5 +20,7 @@ namespace BookApp.Domain.Entities
         public DateTime UpdatedAt { get; set; }
         public ICollection<BookAuthor> BookAuthors { get; set; } = new List<BookAuthor>();
         public ICollection<BookSubject> BookSubjects { get; set; } = new List<BookSubject>();
+        public ICollection<Review> Reviews { get; set; } = new List<Review>();
+        public ICollection<BookCopy> Copies { get; set; } = new List<BookCopy>();
     }
 }

@@ -1,0 +1,366 @@
+@page "/books"
+@implements IDisposable
+@inject IBookSearchApiClient BookSearchApi
+@inject ISubjectApiClient SubjectApi
+@inject ISessionExpiryHandler SessionExpiryHandler
+
+<PageTitle>Search books</PageTitle>
+
+<div class="card shadow-sm p-4 w-100 align-self-start" style="max-width: 900px;">
+    <h1 class="h3 text-center mb-4">Search books</h1>
+
+    <div role="search">
+        <div class="mb-3">
+            <label for="search" class="form-label">Search</label>
+            <input id="search" type="search" class="form-control" autocomplete="off"
+                   placeholder="Title, author or course topic"
+                   maxlength="@BookSearchRules.MaxQueryLength"
+                   @bind="query" @bind:event="oninput" @bind:after="OnQueryChangedAsync"
+                   @onkeydown="OnQueryKeyDownAsync" />
+        </div>
+
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label for="subject" class="form-label">Course topic</label>
+                <select id="subject" class="form-select" @bind="subjectId" @bind:after="OnFiltersChangedAsync">
+                    <option value="">All topics</option>
+                    @foreach (var subject in subjects)
+                    {
+                        <option value="@subject.Id">@subject.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="sort" class="form-label">Sort by</label>
+                <select id="sort" class="form-select" @bind="sort" @bind:after="OnFiltersChangedAsync">
+                    <option value="@BookSortOption.Title">Title (A-Z)</option>
+                    <option value="@BookSortOption.Rating">Highest rated</option>
+                    <option value="@BookSortOption.Newest">Newest</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <div class="form-check mb-2">
+                    <input id="availableOnly" type="checkbox" class="form-check-input"
+                           @bind="availableOnly" @bind:after="OnFiltersChangedAsync" />
+                    <label for="availableOnly" class="form-check-label">Available for borrowing</label>
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <button type="button" class="btn btn-outline-secondary w-100"
+                        disabled="@(!HasActiveFilters)" @onclick="ClearFiltersAsync">
+                    Clear filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-4" />
+
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger mb-0">@errorMessage</div>
+    }
+    else if (books == null)
+    {
+        <p class="text-center mb-0">Loading...</p>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+            <span aria-live="polite">@ResultSummary</span>
+            @if (isLoading)
+            {
+                <span class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Searching...</span>
+                </span>
+            }
+        </div>
+
+        @if (books.Count == 0)
+        {
+            <div class="text-center text-muted py-4" role="status">
+                <p class="fw-semibold mb-1">No results found</p>
+                <p class="small mb-0">
+                    Try a different title, author or course topic@(HasActiveFilters ? ", or clear the filters" : "").
+                </p>
+            </div>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var book in books)
+                {
+                    <li class="list-group-item py-3" @key="book.Id">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+                            <div>
+                                <h2 class="h6 mb-1">@book.Title</h2>
+                                <div class="small text-muted mb-2">
+                                    @(book.Authors.Count > 0 ? string.Join(", ", book.Authors) : "Unknown author")
+                                    @if (book.PublicationYear != null)
+                                    {
+                                        <span>&middot; @book.PublicationYear</span>
+                                    }
+                                </div>
+                                @foreach (var subjectName in book.Subjects)
+                                {
+                                    <span class="badge rounded-pill text-bg-light border me-1">@subjectName</span>
+                                }
+                            </div>
+
+                            <div class="text-end text-nowrap">
+                                @if (book.IsAvailable)
+                                {
+                                    <span class="badge text-bg-success">Available</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Not available</span>
+                                }
+                                <div class="small mt-2">
+                                    @if (book.AverageRating != null)
+                                    {
+                                        <span class="fw-semibold">@book.AverageRating.Value.ToString("0.0")</span>
+                                        <span class="text-muted">/ 5 (@book.ReviewCount @(book.ReviewCount == 1 ? "review" : "reviews"))</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No ratings yet</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+
+            @if (HasMorePages)
+            {
+                <button type="button" class="btn btn-outline-primary w-100 mt-3" disabled="@isLoading" @onclick="LoadMoreAsync">
+                    @(isLoading ? "Loading..." : "Load more")
+                </button>
+            }
+        }
+    }
+
+    <p class="text-center mt-3 mb-0"><a href="home">Back to home</a></p>
+</div>
+
+@code {
+    private const int DebounceMilliseconds = 300;
+
+    private string query = string.Empty;
+    private int? subjectId;
+    private bool availableOnly;
+    private BookSortOption sort = BookSortOption.Title;
+
+    private IReadOnlyList<SubjectResponse> subjects = [];
+    private bool subjectsLoaded;
+    private Task? subjectsTask;
+
+    private List<BookSummaryResponse>? books;
+    private int totalCount;
+    private int currentPage;
+    private int pageSize = BookSearchRules.DefaultPageSize;
+    private bool isLoading;
+    private string? errorMessage;
+
+    private CancellationTokenSource? searchCts;
+    private SearchKey? currentSearch;
+    private bool isDebouncing;
+
+    private bool HasActiveFilters => subjectId != null || availableOnly || sort != BookSortOption.Title;
+
+    private bool HasMorePages => currentPage * pageSize < totalCount;
+
+    private string ResultSummary => totalCount == 0
+        ? string.Empty
+        : $"Showing {books!.Count} of {totalCount} {(totalCount == 1 ? "book" : "books")}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(EnsureSubjectsLoadedAsync(), SearchAsync(debounce: false));
+    }
+
+    private Task EnsureSubjectsLoadedAsync()
+    {
+        if (subjectsLoaded)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (subjectsTask == null || subjectsTask.IsCompleted)
+        {
+            subjectsTask = LoadSubjectsAsync();
+        }
+
+        return subjectsTask;
+    }
+
+    private async Task LoadSubjectsAsync()
+    {
+        try
+        {
+            subjects = await SubjectApi.GetSubjectsAsync();
+            subjectsLoaded = true;
+        }
+        catch (ApiException)
+        {
+        }
+    }
+
+    private Task OnQueryChangedAsync() => SearchAsync(debounce: true);
+
+    private Task OnQueryKeyDownAsync(KeyboardEventArgs e) =>
+        e.Key == "Enter" && !e.IsComposing ? SearchAsync(debounce: false) : Task.CompletedTask;
+
+    private Task OnFiltersChangedAsync() => SearchAsync(debounce: false);
+
+    private Task ClearFiltersAsync()
+    {
+        subjectId = null;
+        availableOnly = false;
+        sort = BookSortOption.Title;
+
+        return SearchAsync(debounce: false);
+    }
+
+    private async Task SearchAsync(bool debounce)
+    {
+        var search = new SearchKey(query.Trim(), subjectId, availableOnly, sort);
+
+        if (search == currentSearch && !isDebouncing && errorMessage == null)
+        {
+            return;
+        }
+
+        currentSearch = search;
+        var token = BeginRequest();
+
+        try
+        {
+            if (debounce)
+            {
+                isDebouncing = true;
+                await Task.Delay(DebounceMilliseconds, token);
+                isDebouncing = false;
+            }
+
+            await FetchPageAsync(BuildRequest(page: 1), append: false, token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task LoadMoreAsync()
+    {
+        var token = BeginRequest();
+
+        try
+        {
+            await FetchPageAsync(BuildRequest(currentPage + 1), append: true, token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private CancellationToken BeginRequest()
+    {
+        searchCts?.Cancel();
+        searchCts?.Dispose();
+        searchCts = new CancellationTokenSource();
+
+        isDebouncing = false;
+        isLoading = true;
+        return searchCts.Token;
+    }
+
+    private async Task FetchPageAsync(BookSearchRequest request, bool append, CancellationToken token)
+    {
+        errorMessage = null;
+        var sessionExpired = false;
+
+        try
+        {
+            var result = await BookSearchApi.SearchAsync(request, token);
+            token.ThrowIfCancellationRequested();
+
+            if (append && books != null)
+            {
+                var shownIds = books.Select(b => b.Id).ToHashSet();
+                books.AddRange(result.Items.Where(b => shownIds.Add(b.Id)));
+            }
+            else
+            {
+                books = result.Items;
+            }
+
+            totalCount = result.TotalCount;
+            currentPage = result.Page;
+            pageSize = result.PageSize;
+
+            await EnsureSubjectsLoadedAsync();
+        }
+        catch (ApiException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (SessionExpiredException)
+        {
+            sessionExpired = true;
+        }
+        catch (ApiRequestFailedException)
+        {
+            errorMessage = "Search failed. Please try again.";
+        }
+        catch (ApiUnavailableException)
+        {
+            errorMessage = "Can't reach the server. Please try again later.";
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+            {
+                isLoading = false;
+            }
+        }
+
+        if (sessionExpired)
+        {
+            await EndSessionAsync(token);
+        }
+    }
+
+    private async Task EndSessionAsync(CancellationToken token)
+    {
+        try
+        {
+            await SessionExpiryHandler.HandleAsync();
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            errorMessage = "Can't reach the server. Please try again later.";
+        }
+    }
+
+    private BookSearchRequest BuildRequest(int page) => new()
+    {
+        Query = query,
+        SubjectId = subjectId,
+        AvailableOnly = availableOnly,
+        Sort = sort,
+        Page = page,
+        PageSize = BookSearchRules.DefaultPageSize
+    };
+
+    public void Dispose()
+    {
+        searchCts?.Cancel();
+        searchCts?.Dispose();
+    }
+
+    private sealed record SearchKey(string Query, int? SubjectId, bool AvailableOnly, BookSortOption Sort);
+}

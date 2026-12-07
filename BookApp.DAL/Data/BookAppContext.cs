@@ -15,6 +15,8 @@ public class BookAppContext : DbContext
     public DbSet<Author> Authors { get; set; }
     public DbSet<BookAuthor> BookAuthors { get; set; }
     public DbSet<BookSubject> BookSubjects { get; set; }
+    public DbSet<Review> Reviews { get; set; }
+    public DbSet<BookCopy> BookCopies { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -111,6 +111,35 @@ namespace BookApp.DAL.Migrations
                     b.ToTable("BookAuthors", (string)null);
                 });
 
+            modelBuilder.Entity("BookApp.Domain.Entities.BookCopy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("BookCopies", (string)null);
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.BookSubject", b =>
                 {
                     b.Property<int>("BookId")
@@ -124,6 +153,39 @@ namespace BookApp.DAL.Migrations
                     b.HasIndex("SubjectId");
 
                     b.ToTable("BookSubjects", (string)null);
+                });
+
+            modelBuilder.Entity("BookApp.Domain.Entities.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BookId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("Reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] BETWEEN 1 AND 5");
+                        });
                 });
 
             modelBuilder.Entity("BookApp.Domain.Entities.Subject", b =>
@@ -210,6 +272,25 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("Book");
                 });
 
+            modelBuilder.Entity("BookApp.Domain.Entities.BookCopy", b =>
+                {
+                    b.HasOne("BookApp.Domain.Entities.Book", "Book")
+                        .WithMany("Copies")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookApp.Domain.Entities.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("Owner");
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.BookSubject", b =>
                 {
                     b.HasOne("BookApp.Domain.Entities.Book", "Book")
@@ -229,6 +310,25 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("Subject");
                 });
 
+            modelBuilder.Entity("BookApp.Domain.Entities.Review", b =>
+                {
+                    b.HasOne("BookApp.Domain.Entities.Book", "Book")
+                        .WithMany("Reviews")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookApp.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.Author", b =>
                 {
                     b.Navigation("BookAuthors");
@@ -239,6 +339,10 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("BookAuthors");
 
                     b.Navigation("BookSubjects");
+
+                    b.Navigation("Copies");
+
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("BookApp.Domain.Entities.Subject", b =>
