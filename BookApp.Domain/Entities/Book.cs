@@ -22,5 +22,6 @@ namespace BookApp.Domain.Entities
         public ICollection<BookSubject> BookSubjects { get; set; } = new List<BookSubject>();
         public ICollection<Review> Reviews { get; set; } = new List<Review>();
         public ICollection<BookCopy> Copies { get; set; } = new List<BookCopy>();
+        public ICollection<ReadingList> ReadingLists { get; set; } = new List<ReadingList>();
     }
 }

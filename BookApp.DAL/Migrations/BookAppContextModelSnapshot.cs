@@ -155,6 +155,25 @@ namespace BookApp.DAL.Migrations
                     b.ToTable("BookSubjects", (string)null);
                 });
 
+            modelBuilder.Entity("BookApp.Domain.Entities.ReadingList", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("ReadingLists", (string)null);
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.Review", b =>
                 {
                     b.Property<int>("Id")
@@ -253,6 +272,21 @@ namespace BookApp.DAL.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("ReadingListBooks", b =>
+                {
+                    b.Property<int>("ReadingListId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ReadingListId", "BookId");
+
+                    b.HasIndex("BookId");
+
+                    b.ToTable("ReadingListBooks", (string)null);
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.BookAuthor", b =>
                 {
                     b.HasOne("BookApp.Domain.Entities.Author", "Author")
@@ -310,6 +344,17 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("Subject");
                 });
 
+            modelBuilder.Entity("BookApp.Domain.Entities.ReadingList", b =>
+                {
+                    b.HasOne("BookApp.Domain.Entities.User", "User")
+                        .WithOne("ReadingList")
+                        .HasForeignKey("BookApp.Domain.Entities.ReadingList", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.Review", b =>
                 {
                     b.HasOne("BookApp.Domain.Entities.Book", "Book")
@@ -327,6 +372,21 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("Book");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ReadingListBooks", b =>
+                {
+                    b.HasOne("BookApp.Domain.Entities.Book", null)
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookApp.Domain.Entities.ReadingList", null)
+                        .WithMany()
+                        .HasForeignKey("ReadingListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BookApp.Domain.Entities.Author", b =>
@@ -348,6 +408,11 @@ namespace BookApp.DAL.Migrations
             modelBuilder.Entity("BookApp.Domain.Entities.Subject", b =>
                 {
                     b.Navigation("BookSubjects");
+                });
+
+            modelBuilder.Entity("BookApp.Domain.Entities.User", b =>
+                {
+                    b.Navigation("ReadingList");
                 });
 #pragma warning restore 612, 618
         }
