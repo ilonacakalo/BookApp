@@ -93,10 +93,10 @@
             <ul class="list-group">
                 @foreach (var book in books)
                 {
-                    <li class="list-group-item py-3" @key="book.Id">
+                    <li class="list-group-item py-3 position-relative" @key="book.Id">
                         <div class="d-flex justify-content-between align-items-start gap-3">
                             <div>
-                                <h2 class="h6 mb-1">@book.Title</h2>
+                                <h2 class="h6 mb-1"><a href="books/@book.Id" class="text-decoration-none stretched-link">@book.Title</a></h2>
                                 <div class="small text-muted mb-2">
                                     @(book.Authors.Count > 0 ? string.Join(", ", book.Authors) : "Unknown author")
                                     @if (book.PublicationYear != null)

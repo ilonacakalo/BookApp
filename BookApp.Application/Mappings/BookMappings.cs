@@ -14,6 +14,22 @@ public static class BookMappings
         _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, "Unknown sort option.")
     };
 
+    public static BookDetailResponse ToResponse(this BookDetails book) => new()
+    {
+        Id = book.Id,
+        Title = book.Title,
+        PublicationYear = book.PublicationYear,
+        Description = book.Description,
+        PageCount = book.PageCount,
+        Isbn = book.Isbn,
+        CoverImageUrl = book.CoverImageUrl,
+        Authors = book.Authors.ToList(),
+        Subjects = book.Subjects.ToList(),
+        AverageRating = book.AverageRating,
+        ReviewCount = book.ReviewCount,
+        IsAvailable = book.IsAvailable
+    };
+
     public static BookSummaryResponse ToResponse(this BookSearchItem book) => new()
     {
         Id = book.Id,

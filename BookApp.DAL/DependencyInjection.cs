@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IBookSearchRepository, BookSearchRepository>();
+        services.AddScoped<IBookDetailsRepository, BookDetailsRepository>();
         services.AddScoped<ISubjectReadRepository, SubjectReadRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
