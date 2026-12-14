@@ -1,0 +1,191 @@
+@page "/reading-list"
+@inject IReadingListApiClient ReadingListApi
+@inject ISessionExpiryHandler SessionExpiryHandler
+
+<PageTitle>My reading list</PageTitle>
+
+<div class="card shadow-sm p-4 w-100 align-self-start" style="max-width: 900px;">
+    <h1 class="h3 text-center mb-4">My reading list</h1>
+
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        @foreach (var tab in Enum.GetValues<ReadingListStatus>())
+        {
+            <li class="nav-item" role="presentation">
+                <button type="button" role="tab" class="nav-link @(tab == selectedTab ? "active" : "")"
+                        aria-selected="@(tab == selectedTab)" @onclick="() => selectedTab = tab">
+                    @tab.ToLabel()
+                    <span class="badge rounded-pill text-bg-light border ms-1">@CountOf(tab)</span>
+                </button>
+            </li>
+        }
+    </ul>
+
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    @if (items == null)
+    {
+        @if (errorMessage == null)
+        {
+            <p class="text-center mb-0">Loading...</p>
+        }
+    }
+    else if (VisibleItems.Count == 0)
+    {
+        <div class="text-center text-muted py-4" role="status">
+            <p class="fw-semibold mb-1">No books here yet</p>
+            <p class="small mb-0"><a href="books">Search for books</a> and add them from their book page.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="list-group">
+            @foreach (var item in VisibleItems)
+            {
+                <li class="list-group-item py-3" @key="item.Book.Id">
+                    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                        <div>
+                            <h2 class="h6 mb-1"><a href="books/@item.Book.Id">@item.Book.Title</a></h2>
+                            <div class="small text-muted">
+                                @(item.Book.Authors.Count > 0 ? string.Join(", ", item.Book.Authors) : "Unknown author")
+                                @if (item.Book.PublicationYear != null)
+                                {
+                                    <span>&middot; @item.Book.PublicationYear</span>
+                                }
+                            </div>
+                            <div class="small text-muted">@DatesText(item)</div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <select class="form-select form-select-sm w-auto" aria-label="Status of @item.Book.Title"
+                                    disabled="@isBusy" value="@item.Status"
+                                    @onchange="e => ChangeStatusAsync(item, e)">
+                                @foreach (var option in Enum.GetValues<ReadingListStatus>())
+                                {
+                                    <option value="@option">@option.ToLabel()</option>
+                                }
+                            </select>
+                            <button type="button" class="btn btn-outline-danger btn-sm" disabled="@isBusy"
+                                    @onclick="() => RemoveAsync(item)">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+
+    <p class="text-center mt-3 mb-0"><a href="home">Back to home</a></p>
+</div>
+
+@code {
+    private IReadOnlyList<ReadingListItemResponse>? items;
+    private ReadingListStatus selectedTab = ReadingListStatus.WantToRead;
+    private bool isBusy;
+    private string? errorMessage;
+
+    private IReadOnlyList<ReadingListItemResponse> VisibleItems =>
+        items?.Where(item => item.Status == selectedTab).ToList() ?? [];
+
+    private int CountOf(ReadingListStatus status) => items?.Count(item => item.Status == status) ?? 0;
+
+    protected override Task OnInitializedAsync() =>
+        RunAsync(LoadAsync, "Loading your reading list failed. Please try again.");
+
+    private Task ChangeStatusAsync(ReadingListItemResponse item, ChangeEventArgs e)
+    {
+        if (!Enum.TryParse<ReadingListStatus>(e.Value?.ToString(), out var newStatus) || newStatus == item.Status)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RunAsync(async () =>
+        {
+            try
+            {
+                await ReadingListApi.ChangeStatusAsync(item.Book.Id, newStatus);
+            }
+            finally
+            {
+                await LoadAsync();
+            }
+        }, "Changing the status failed. Please try again.");
+    }
+
+    private Task RemoveAsync(ReadingListItemResponse item) => RunAsync(async () =>
+    {
+        try
+        {
+            await ReadingListApi.RemoveAsync(item.Book.Id);
+        }
+        catch (ApiRequestFailedException exception) when (exception.StatusCode == 404)
+        {
+        }
+
+        await LoadAsync();
+    }, "Removing the book failed. Please try again.");
+
+    private async Task LoadAsync()
+    {
+        items = await ReadingListApi.GetAsync();
+    }
+
+    private static string DatesText(ReadingListItemResponse item) => item.Status switch
+    {
+        ReadingListStatus.Reading when item.StartedAt != null =>
+            $"Added {FormatDate(item.AddedAt)} · Started {FormatDate(item.StartedAt.Value)}",
+        ReadingListStatus.Finished when item.FinishedAt != null =>
+            $"Added {FormatDate(item.AddedAt)} · Finished {FormatDate(item.FinishedAt.Value)}",
+        _ => $"Added {FormatDate(item.AddedAt)}"
+    };
+
+    private static string FormatDate(DateTime date) => date.ToString("d MMM yyyy");
+
+    private async Task RunAsync(Func<Task> action, string failedMessage)
+    {
+        isBusy = true;
+        errorMessage = null;
+        var sessionExpired = false;
+
+        try
+        {
+            await action();
+        }
+        catch (SessionExpiredException)
+        {
+            sessionExpired = true;
+        }
+        catch (ApiRequestFailedException)
+        {
+            errorMessage = failedMessage;
+        }
+        catch (ApiUnavailableException)
+        {
+            errorMessage = "Can't reach the server. Please try again later.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+
+        if (sessionExpired)
+        {
+            await EndSessionAsync();
+        }
+    }
+
+    private async Task EndSessionAsync()
+    {
+        try
+        {
+            await SessionExpiryHandler.HandleAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            errorMessage = "Can't reach the server. Please try again later.";
+        }
+    }
+}

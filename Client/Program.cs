@@ -24,6 +24,7 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddScoped<IBookSearchApiClient, BookSearchApiClient>();
 builder.Services.AddScoped<IBookDetailsApiClient, BookDetailsApiClient>();
 builder.Services.AddScoped<ISubjectApiClient, SubjectApiClient>();
+builder.Services.AddScoped<IReadingListApiClient, ReadingListApiClient>();
 builder.Services.AddScoped<ISessionExpiryHandler, SessionExpiryHandler>();
 
 await builder.Build().RunAsync();

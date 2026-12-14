@@ -20,53 +20,81 @@ namespace BookApp.DAL.Repositories
             _context = context;
         }
 
-        public async Task<IReadOnlyList<BookDetails>> GetBooksAsync(
+        public async Task<IReadOnlyList<ReadingListEntry>> GetEntriesAsync(
             int userId,
             CancellationToken cancellationToken = default)
         {
-            return await _context.ReadingLists
+            return await _context.ReadingListItems
                 .AsNoTracking()
-                .Where(x => x.UserId == userId)
-                .SelectMany(x => x.Books)
-                .Where(b => !b.IsArchived)
-                .Select(b => new BookDetails
+                .Where(x => x.ReadingList.UserId == userId && !x.Book.IsArchived)
+                .OrderBy(x => x.Book.Title)
+                .Select(x => new ReadingListEntry
                 {
-                    Id = b.Id,
-                    Title = b.Title,
-                    PublicationYear = b.PublicationYear,
-                    Description = b.Description,
-                    PageCount = b.PageCount,
-                    Isbn = b.Isbn,
-                    CoverImageUrl = b.CoverImageUrl,
+                    Status = x.Status,
+                    AddedAt = x.AddedAt,
+                    StartedAt = x.StartedAt,
+                    FinishedAt = x.FinishedAt,
 
-                    Authors = b.BookAuthors
-                        .Select(ba => ba.Author.Name)
-                        .OrderBy(name => name)
-                        .ToList(),
+                    Book = new BookDetails
+                    {
+                        Id = x.Book.Id,
+                        Title = x.Book.Title,
+                        PublicationYear = x.Book.PublicationYear,
+                        Description = x.Book.Description,
+                        PageCount = x.Book.PageCount,
+                        Isbn = x.Book.Isbn,
+                        CoverImageUrl = x.Book.CoverImageUrl,
 
-                    Subjects = b.BookSubjects
-                        .Select(bs => bs.Subject.Name)
-                        .OrderBy(name => name)
-                        .ToList(),
+                        Authors = x.Book.BookAuthors
+                            .Select(ba => ba.Author.Name)
+                            .OrderBy(name => name)
+                            .ToList(),
 
-                    AverageRating = b.Reviews
-                        .Average(r => (double?)r.Rating),
+                        Subjects = x.Book.BookSubjects
+                            .Select(bs => bs.Subject.Name)
+                            .OrderBy(name => name)
+                            .ToList(),
 
-                    ReviewCount = b.Reviews.Count,
+                        AverageRating = x.Book.Reviews
+                            .Average(r => (double?)r.Rating),
 
-                    IsAvailable = b.Copies.Any(c => c.IsAvailable)
+                        ReviewCount = x.Book.Reviews.Count,
+
+                        IsAvailable = x.Book.Copies.Any(c => c.IsAvailable)
+                    }
                 })
-                .OrderBy(b => b.Title)
+                .AsSingleQuery()
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<bool> AddBookAsync(
+        public Task<bool> ContainsBookAsync(
             int userId,
             int bookId,
             CancellationToken cancellationToken = default)
         {
+            return _context.ReadingListItems
+                .AnyAsync(
+                    x => x.ReadingList.UserId == userId && x.BookId == bookId,
+                    cancellationToken);
+        }
+
+        public Task<ReadingListItem?> GetItemAsync(
+            int userId,
+            int bookId,
+            CancellationToken cancellationToken = default)
+        {
+            return _context.ReadingListItems
+                .FirstOrDefaultAsync(
+                    x => x.ReadingList.UserId == userId && x.BookId == bookId,
+                    cancellationToken);
+        }
+
+        public async Task AddItemAsync(
+            int userId,
+            ReadingListItem item,
+            CancellationToken cancellationToken = default)
+        {
             var list = await _context.ReadingLists
-                .Include(x => x.Books)
                 .FirstOrDefaultAsync(
                     x => x.UserId == userId,
                     cancellationToken);
@@ -82,20 +110,7 @@ namespace BookApp.DAL.Repositories
                     list, cancellationToken);
             }
 
-            if (list.Books.Any(x => x.Id == bookId))
-                return false;
-
-            var book = await _context.Books
-                .FirstOrDefaultAsync(
-                    x => x.Id == bookId && !x.IsArchived,
-                    cancellationToken);
-
-            if (book == null)
-                return false;
-
-            list.Books.Add(book);
-
-            return true;
+            list.Items.Add(item);
         }
 
         public async Task<bool> RemoveBookAsync(
@@ -103,22 +118,13 @@ namespace BookApp.DAL.Repositories
             int bookId,
             CancellationToken cancellationToken = default)
         {
-            var list = await _context.ReadingLists
-                .Include(x => x.Books)
-                .FirstOrDefaultAsync(
-                    x => x.UserId == userId,
-                    cancellationToken);
+            var item = await GetItemAsync(
+                userId, bookId, cancellationToken);
 
-            if (list == null)
+            if (item == null)
                 return false;
 
-            var book = list.Books.FirstOrDefault(
-                x => x.Id == bookId);
-
-            if (book == null)
-                return false;
-
-            list.Books.Remove(book);
+            _context.ReadingListItems.Remove(item);
 
             return true;
         }

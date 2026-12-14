@@ -18,6 +18,7 @@ public class BookAppContext : DbContext
     public DbSet<Review> Reviews { get; set; }
     public DbSet<BookCopy> BookCopies { get; set; }
     public DbSet<ReadingList> ReadingLists { get; set; }
+    public DbSet<ReadingListItem> ReadingListItems { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

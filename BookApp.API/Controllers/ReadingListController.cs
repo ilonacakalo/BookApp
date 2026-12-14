@@ -51,14 +51,40 @@ namespace BookApp.API.Controllers
             if (request.BookId <= 0)
                 return BadRequest();
 
-            var added = await _service.AddBookAsync(
+            var result = await _service.AddBookAsync(
                 userId.Value,
                 request.BookId,
+                request.Status,
                 cancellationToken);
 
-            return added
+            return result switch
+            {
+                ReadingListAddResult.BookNotFound => NotFound(new { message = "Book not found." }),
+                ReadingListAddResult.AlreadyInList => Conflict(new { message = "This book is already in your reading list." }),
+                _ => StatusCode(StatusCodes.Status201Created)
+            };
+        }
+
+        [HttpPut("items/{bookId:int}/status")]
+        public async Task<IActionResult> ChangeStatus(
+            int bookId,
+            [FromBody] UpdateReadingStatusRequest request,
+            CancellationToken cancellationToken)
+        {
+            var userId = _auth.GetCurrentUserId();
+
+            if (userId == null)
+                return Unauthorized();
+
+            var changed = await _service.ChangeStatusAsync(
+                userId.Value,
+                bookId,
+                request.Status!.Value,
+                cancellationToken);
+
+            return changed
                 ? NoContent()
-                : Conflict(new { message = "Book not found or already in reading list." });
+                : NotFound();
         }
 
         [HttpDelete("items/{bookId:int}")]

@@ -113,4 +113,12 @@ public static class TestCatalog
 
         return await context.Subjects.Where(s => s.Name == name).Select(s => s.Id).SingleAsync();
     }
+
+    public static async Task<int> BookIdAsync(BookAppFactory factory, string title)
+    {
+        using var scope = factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<BookAppContext>();
+
+        return await context.Books.Where(b => b.Title == title).Select(b => b.Id).SingleAsync();
+    }
 }
