@@ -174,6 +174,33 @@ namespace BookApp.DAL.Migrations
                     b.ToTable("ReadingLists", (string)null);
                 });
 
+            modelBuilder.Entity("BookApp.Domain.Entities.ReadingListItem", b =>
+                {
+                    b.Property<int>("ReadingListId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("ReadingListId", "BookId");
+
+                    b.HasIndex("BookId");
+
+                    b.ToTable("ReadingListBooks", (string)null);
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.Review", b =>
                 {
                     b.Property<int>("Id")
@@ -272,21 +299,6 @@ namespace BookApp.DAL.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
-            modelBuilder.Entity("ReadingListBooks", b =>
-                {
-                    b.Property<int>("ReadingListId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("BookId")
-                        .HasColumnType("int");
-
-                    b.HasKey("ReadingListId", "BookId");
-
-                    b.HasIndex("BookId");
-
-                    b.ToTable("ReadingListBooks", (string)null);
-                });
-
             modelBuilder.Entity("BookApp.Domain.Entities.BookAuthor", b =>
                 {
                     b.HasOne("BookApp.Domain.Entities.Author", "Author")
@@ -355,6 +367,25 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("BookApp.Domain.Entities.ReadingListItem", b =>
+                {
+                    b.HasOne("BookApp.Domain.Entities.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookApp.Domain.Entities.ReadingList", "ReadingList")
+                        .WithMany("Items")
+                        .HasForeignKey("ReadingListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("ReadingList");
+                });
+
             modelBuilder.Entity("BookApp.Domain.Entities.Review", b =>
                 {
                     b.HasOne("BookApp.Domain.Entities.Book", "Book")
@@ -374,21 +405,6 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("ReadingListBooks", b =>
-                {
-                    b.HasOne("BookApp.Domain.Entities.Book", null)
-                        .WithMany()
-                        .HasForeignKey("BookId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("BookApp.Domain.Entities.ReadingList", null)
-                        .WithMany()
-                        .HasForeignKey("ReadingListId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("BookApp.Domain.Entities.Author", b =>
                 {
                     b.Navigation("BookAuthors");
@@ -403,6 +419,11 @@ namespace BookApp.DAL.Migrations
                     b.Navigation("Copies");
 
                     b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("BookApp.Domain.Entities.ReadingList", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("BookApp.Domain.Entities.Subject", b =>

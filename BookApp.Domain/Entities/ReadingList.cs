@@ -14,5 +14,7 @@ namespace BookApp.Domain.Entities
         public User User { get; set; } = null!;
          
         public ICollection<Book> Books { get; set; } = new List<Book>();
+
+        public ICollection<ReadingListItem> Items { get; set; } = new List<ReadingListItem>();
     }
 }

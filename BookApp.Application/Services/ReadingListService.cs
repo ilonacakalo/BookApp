@@ -1,5 +1,6 @@
 ﻿using BookApp.Application.Mappings;
 using BookApp.Contracts;
+using BookApp.Domain.Entities;
 using BookApp.Domain.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -25,34 +26,58 @@ namespace BookApp.Application.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<IReadOnlyList<BookDetailResponse>> GetAsync(
+        public async Task<IReadOnlyList<ReadingListItemResponse>> GetAsync(
             int userId,
             CancellationToken cancellationToken = default)
         {
-            var books = await _repository.GetBooksAsync(
+            var entries = await _repository.GetEntriesAsync(
                 userId, cancellationToken);
 
-            return books
-                .Select(book => book.ToResponse())
+            return entries
+                .Select(entry => entry.ToResponse())
                 .ToList();
         }
 
-        public async Task<bool> AddBookAsync(
+        public async Task<ReadingListAddResult> AddBookAsync(
             int userId,
             int bookId,
+            ReadingListStatus status,
             CancellationToken cancellationToken = default)
         {
             var book = await _bookRepository.GetByIdAsync(
                 bookId, cancellationToken);
 
             if (book == null)
-                return false;
+                return ReadingListAddResult.BookNotFound;
 
-            var added = await _repository.AddBookAsync(
+            if (await _repository.ContainsBookAsync(userId, bookId, cancellationToken))
+                return ReadingListAddResult.AlreadyInList;
+
+            var item = ReadingListItem.For(bookId, DateTime.UtcNow)
+                .WithStatus(status.ToDomain())
+                .Build();
+
+            await _repository.AddItemAsync(
+                userId, item, cancellationToken);
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return ReadingListAddResult.Added;
+        }
+
+        public async Task<bool> ChangeStatusAsync(
+            int userId,
+            int bookId,
+            ReadingListStatus status,
+            CancellationToken cancellationToken = default)
+        {
+            var item = await _repository.GetItemAsync(
                 userId, bookId, cancellationToken);
 
-            if (!added)
+            if (item == null)
                 return false;
+
+            item.ChangeStatus(status.ToDomain(), DateTime.UtcNow);
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 

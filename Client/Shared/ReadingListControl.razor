@@ -1,0 +1,190 @@
+@implements IDisposable
+@inject IReadingListApiClient ReadingListApi
+@inject ISessionExpiryHandler SessionExpiryHandler
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    @if (!isLoaded)
+    {
+        @if (errorMessage == null)
+        {
+            <span class="small text-muted">Loading reading list...</span>
+        }
+    }
+    else if (status == null)
+    {
+        <button type="button" class="btn btn-primary btn-sm" disabled="@isBusy" @onclick="AddAsync">
+            Add to reading list
+        </button>
+    }
+    else
+    {
+        <label for="readingStatus" class="small text-muted mb-0">In your reading list:</label>
+        <select id="readingStatus" class="form-select form-select-sm w-auto" disabled="@isBusy"
+                @bind="selectedStatus" @bind:after="ChangeStatusAsync">
+            @foreach (var option in Enum.GetValues<ReadingListStatus>())
+            {
+                <option value="@option">@option.ToLabel()</option>
+            }
+        </select>
+        <button type="button" class="btn btn-outline-danger btn-sm" disabled="@isBusy" @onclick="RemoveAsync">
+            Remove
+        </button>
+    }
+</div>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger py-2 small">@errorMessage</div>
+}
+
+@code {
+    [Parameter] public int BookId { get; set; }
+
+    private ReadingListStatus? status;
+    private ReadingListStatus selectedStatus;
+    private bool isLoaded;
+    private bool isBusy;
+    private string? errorMessage;
+    private CancellationTokenSource? cts;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+
+        isLoaded = false;
+        SetStatus(null);
+
+        await RunAsync(async () =>
+        {
+            await LoadStatusAsync(token);
+            token.ThrowIfCancellationRequested();
+            isLoaded = true;
+        }, "Loading your reading list failed. Please try again.");
+    }
+
+    private Task AddAsync() => RunAsync(async () =>
+    {
+        try
+        {
+            await ReadingListApi.AddAsync(BookId, ReadingListStatus.WantToRead);
+            SetStatus(ReadingListStatus.WantToRead);
+        }
+        catch (ApiRequestFailedException exception) when (exception.StatusCode == 409)
+        {
+            await LoadStatusAsync(CancellationToken.None);
+        }
+    }, "Adding the book failed. Please try again.");
+
+    private async Task ChangeStatusAsync()
+    {
+        var newStatus = selectedStatus;
+
+        var changed = await RunAsync(async () =>
+        {
+            try
+            {
+                await ReadingListApi.ChangeStatusAsync(BookId, newStatus);
+                SetStatus(newStatus);
+            }
+            catch (ApiRequestFailedException exception) when (exception.StatusCode == 404)
+            {
+                SetStatus(null);
+            }
+        }, "Changing the status failed. Please try again.");
+
+        if (!changed && status != null)
+        {
+            selectedStatus = status.Value;
+        }
+    }
+
+    private Task RemoveAsync() => RunAsync(async () =>
+    {
+        try
+        {
+            await ReadingListApi.RemoveAsync(BookId);
+        }
+        catch (ApiRequestFailedException exception) when (exception.StatusCode == 404)
+        {
+        }
+
+        SetStatus(null);
+    }, "Removing the book failed. Please try again.");
+
+    private async Task LoadStatusAsync(CancellationToken cancellationToken)
+    {
+        var items = await ReadingListApi.GetAsync(cancellationToken);
+        SetStatus(items.FirstOrDefault(item => item.Book.Id == BookId)?.Status);
+    }
+
+    private void SetStatus(ReadingListStatus? newStatus)
+    {
+        status = newStatus;
+
+        if (newStatus != null)
+        {
+            selectedStatus = newStatus.Value;
+        }
+    }
+
+    private async Task<bool> RunAsync(Func<Task> action, string failedMessage)
+    {
+        isBusy = true;
+        errorMessage = null;
+        var succeeded = false;
+        var sessionExpired = false;
+
+        try
+        {
+            await action();
+            succeeded = true;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (SessionExpiredException)
+        {
+            sessionExpired = true;
+        }
+        catch (ApiRequestFailedException)
+        {
+            errorMessage = failedMessage;
+        }
+        catch (ApiUnavailableException)
+        {
+            errorMessage = "Can't reach the server. Please try again later.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+
+        if (sessionExpired)
+        {
+            await EndSessionAsync();
+        }
+
+        return succeeded;
+    }
+
+    private async Task EndSessionAsync()
+    {
+        try
+        {
+            await SessionExpiryHandler.HandleAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            errorMessage = "Can't reach the server. Please try again later.";
+        }
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}

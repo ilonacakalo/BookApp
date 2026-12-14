@@ -9,13 +9,20 @@ namespace BookApp.Application.Services
 {
     public interface IReadingListService
     {
-        Task<IReadOnlyList<BookDetailResponse>> GetAsync(
-       int userId,
-       CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<ReadingListItemResponse>> GetAsync(
+            int userId,
+            CancellationToken cancellationToken = default);
 
-        Task<bool> AddBookAsync(
+        Task<ReadingListAddResult> AddBookAsync(
             int userId,
             int bookId,
+            ReadingListStatus status,
+            CancellationToken cancellationToken = default);
+
+        Task<bool> ChangeStatusAsync(
+            int userId,
+            int bookId,
+            ReadingListStatus status,
             CancellationToken cancellationToken = default);
 
         Task<bool> RemoveBookAsync(

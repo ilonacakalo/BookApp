@@ -28,28 +28,29 @@ namespace BookApp.DAL.Configurations
 
             builder.HasMany(x => x.Books)
                 .WithMany(x => x.ReadingLists)
-                .UsingEntity<Dictionary<string, object>>(
-                    "ReadingListBooks",
-
+                .UsingEntity<ReadingListItem>(
                     right => right
-                        .HasOne<Book>()
+                        .HasOne(x => x.Book)
                         .WithMany()
-                        .HasForeignKey("BookId")
+                        .HasForeignKey(x => x.BookId)
                         .OnDelete(DeleteBehavior.Restrict),
 
                     left => left
-                        .HasOne<ReadingList>()
-                        .WithMany()
-                        .HasForeignKey("ReadingListId")
+                        .HasOne(x => x.ReadingList)
+                        .WithMany(x => x.Items)
+                        .HasForeignKey(x => x.ReadingListId)
                         .OnDelete(DeleteBehavior.Cascade),
 
                     join =>
                     {
                         join.ToTable("ReadingListBooks");
 
-                        join.HasKey("ReadingListId", "BookId");
+                        join.HasKey(x => new { x.ReadingListId, x.BookId });
 
-                        join.HasIndex("BookId");
+                        join.HasIndex(x => x.BookId);
+
+                        join.Property(x => x.Status).IsRequired();
+                        join.Property(x => x.AddedAt).IsRequired();
                     });
         }
     }
