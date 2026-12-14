@@ -11,10 +11,12 @@ namespace BookApp.API.Controllers;
 public class BooksController : ControllerBase
 {
     private readonly IBookSearchService _bookSearchService;
+    private readonly IBookDetailsService _bookDetailsService;
 
-    public BooksController(IBookSearchService bookSearchService)
+    public BooksController(IBookSearchService bookSearchService, IBookDetailsService bookDetailsService)
     {
         _bookSearchService = bookSearchService;
+        _bookDetailsService = bookDetailsService;
     }
 
     [HttpGet("search")]
@@ -23,5 +25,13 @@ public class BooksController : ControllerBase
         var result = await _bookSearchService.SearchAsync(request, cancellationToken);
 
         return Ok(result);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    {
+        var book = await _bookDetailsService.GetByIdAsync(id, cancellationToken);
+
+        return book == null ? NotFound() : Ok(book);
     }
 }

@@ -1,0 +1,160 @@
+@page "/books/{Id:int}"
+@implements IDisposable
+@inject IBookDetailsApiClient BookDetailsApi
+@inject ISessionExpiryHandler SessionExpiryHandler
+
+<PageTitle>@(book?.Title ?? "Book")</PageTitle>
+
+<div class="card shadow-sm p-4 w-100 align-self-start" style="max-width: 900px;">
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (notFound)
+    {
+        <div class="text-center text-muted py-4" role="status">
+            <p class="fw-semibold mb-1">Book not found</p>
+            <p class="small mb-0">This book doesn't exist or is no longer available.</p>
+        </div>
+    }
+    else if (book == null)
+    {
+        <p class="text-center mb-0">Loading...</p>
+    }
+    else
+    {
+        <div class="row g-4">
+            @if (!string.IsNullOrWhiteSpace(book.CoverImageUrl))
+            {
+                <div class="col-md-4">
+                    <img src="@book.CoverImageUrl" alt="Cover of @book.Title" class="img-fluid rounded border" />
+                </div>
+            }
+
+            <div class="@(string.IsNullOrWhiteSpace(book.CoverImageUrl) ? "col-12" : "col-md-8")">
+                <h1 class="h3 mb-1">@book.Title</h1>
+                <div class="text-muted mb-3">
+                    @(book.Authors.Count > 0 ? string.Join(", ", book.Authors) : "Unknown author")
+                    @if (book.PublicationYear != null)
+                    {
+                        <span>&middot; @book.PublicationYear</span>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    @if (book.IsAvailable)
+                    {
+                        <span class="badge text-bg-success">Available</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">Not available</span>
+                    }
+                    <span class="ms-2">
+                        @if (book.AverageRating != null)
+                        {
+                            <span class="fw-semibold">@book.AverageRating.Value.ToString("0.0")</span>
+                            <span class="text-muted">/ 5 (@book.ReviewCount @(book.ReviewCount == 1 ? "review" : "reviews"))</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">No ratings yet</span>
+                        }
+                    </span>
+                </div>
+
+                @if (book.Subjects.Count > 0)
+                {
+                    <div class="mb-3">
+                        @foreach (var subjectName in book.Subjects)
+                        {
+                            <span class="badge rounded-pill text-bg-light border me-1">@subjectName</span>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(book.Description))
+                {
+                    <p>@book.Description</p>
+                }
+                else
+                {
+                    <p class="text-muted">No description available.</p>
+                }
+
+                <dl class="row small mb-0">
+                    @if (book.PageCount != null)
+                    {
+                        <dt class="col-sm-4">Pages</dt>
+                        <dd class="col-sm-8">@book.PageCount</dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(book.Isbn))
+                    {
+                        <dt class="col-sm-4">ISBN</dt>
+                        <dd class="col-sm-8">@book.Isbn</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    }
+
+    <p class="text-center mt-4 mb-0"><a href="books">Back to search</a></p>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private BookDetailResponse? book;
+    private bool notFound;
+    private string? errorMessage;
+    private CancellationTokenSource? cts;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+
+        book = null;
+        notFound = false;
+        errorMessage = null;
+        var sessionExpired = false;
+
+        try
+        {
+            book = await BookDetailsApi.GetBookAsync(Id, token);
+            token.ThrowIfCancellationRequested();
+            notFound = book == null;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ApiException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (SessionExpiredException)
+        {
+            sessionExpired = true;
+        }
+        catch (ApiRequestFailedException)
+        {
+            errorMessage = "Loading the book failed. Please try again.";
+        }
+        catch (ApiUnavailableException)
+        {
+            errorMessage = "Can't reach the server. Please try again later.";
+        }
+
+        if (sessionExpired)
+        {
+            await SessionExpiryHandler.HandleAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}
