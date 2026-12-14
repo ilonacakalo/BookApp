@@ -1,0 +1,84 @@
+﻿using BookApp.API.Services;
+using BookApp.Application.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using BookApp.Contracts;
+
+namespace BookApp.API.Controllers
+{
+    [Authorize]
+    [ApiController]
+    [Route("api/reading-list")]
+    public class ReadingListController : ControllerBase
+    {
+        private readonly IReadingListService _service;
+        private readonly IAuthSessionService _auth;
+
+        public ReadingListController(
+            IReadingListService service,
+            IAuthSessionService auth)
+        {
+            _service = service;
+            _auth = auth;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Get(
+            CancellationToken cancellationToken)
+        {
+            var userId = _auth.GetCurrentUserId();
+
+            if (userId == null)
+                return Unauthorized();
+
+            var result = await _service.GetAsync(
+                userId.Value, cancellationToken);
+
+            return Ok(result);
+        }
+
+        [HttpPost("items")]
+        public async Task<IActionResult> Add(
+            [FromBody] AddToReadingListRequest request,
+            CancellationToken cancellationToken)
+        {
+            var userId = _auth.GetCurrentUserId();
+
+            if (userId == null)
+                return Unauthorized();
+
+            if (request.BookId <= 0)
+                return BadRequest();
+
+            var added = await _service.AddBookAsync(
+                userId.Value,
+                request.BookId,
+                cancellationToken);
+
+            return added
+                ? NoContent()
+                : Conflict(new { message = "Book not found or already in reading list." });
+        }
+
+        [HttpDelete("items/{bookId:int}")]
+        public async Task<IActionResult> Remove(
+            int bookId,
+            CancellationToken cancellationToken)
+        {
+            var userId = _auth.GetCurrentUserId();
+
+            if (userId == null)
+                return Unauthorized();
+
+            var removed = await _service.RemoveBookAsync(
+                userId.Value,
+                bookId,
+                cancellationToken);
+
+            return removed
+                ? NoContent()
+                : NotFound();
+        }
+    }
+}

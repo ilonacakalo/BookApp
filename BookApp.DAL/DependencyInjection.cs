@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IBookSearchRepository, BookSearchRepository>();
         services.AddScoped<IBookDetailsRepository, BookDetailsRepository>();
         services.AddScoped<ISubjectReadRepository, SubjectReadRepository>();
+        services.AddScoped<IReadingListRepository, ReadingListRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddSingleton<IBookSearchFilter, TextSearchFilter>();
