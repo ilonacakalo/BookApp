@@ -87,6 +87,32 @@ namespace BookApp.API.Controllers
                 : NotFound();
         }
 
+        [HttpPut("items/{bookId:int}/progress")]
+        public async Task<IActionResult> UpdateProgress(
+            int bookId,
+            [FromBody] UpdateReadingProgressRequest request,
+            CancellationToken cancellationToken)
+        {
+            var userId = _auth.GetCurrentUserId();
+
+            if (userId == null)
+                return Unauthorized();
+
+            var result = await _service.UpdateProgressAsync(
+                userId.Value,
+                bookId,
+                request,
+                cancellationToken);
+
+            return result switch
+            {
+                ReadingProgressResult.NotFound => NotFound(),
+                ReadingProgressResult.PageCountUnknown => BadRequest(new { message = "The page count of this book is unknown. Enter a percentage instead." }),
+                ReadingProgressResult.PageOutOfRange => BadRequest(new { message = "That page is beyond the last page of this book." }),
+                _ => NoContent()
+            };
+        }
+
         [HttpDelete("items/{bookId:int}")]
         public async Task<IActionResult> Remove(
             int bookId,

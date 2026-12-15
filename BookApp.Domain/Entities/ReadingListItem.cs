@@ -15,9 +15,12 @@ public class ReadingListItem
     public Book Book { get; private set; } = null!;
 
     public ReadingStatus Status { get; private set; }
+    public int ProgressPercent { get; private set; }
     public DateTime AddedAt { get; private set; }
     public DateTime? StartedAt { get; private set; }
     public DateTime? FinishedAt { get; private set; }
+
+    private const int FullProgress = 100;
 
     public static Builder For(int bookId, DateTime addedAt) => new(bookId, addedAt);
 
@@ -38,18 +41,50 @@ public class ReadingListItem
             case ReadingStatus.WantToRead:
                 StartedAt = null;
                 FinishedAt = null;
+                ProgressPercent = 0;
                 break;
             case ReadingStatus.Reading:
                 StartedAt ??= changedAt;
                 FinishedAt = null;
+                if (ProgressPercent == FullProgress)
+                {
+                    ProgressPercent = 0;
+                }
                 break;
             case ReadingStatus.Finished:
                 StartedAt ??= changedAt;
                 FinishedAt = changedAt;
+                ProgressPercent = FullProgress;
                 break;
         }
 
         Status = status;
+    }
+
+    public void UpdateProgress(int percent, DateTime changedAt)
+    {
+        if (percent is < 0 or > FullProgress)
+        {
+            throw new ArgumentOutOfRangeException(nameof(percent), percent, "Progress must be between 0 and 100.");
+        }
+
+        if (percent == FullProgress)
+        {
+            ChangeStatus(ReadingStatus.Finished, changedAt);
+            return;
+        }
+
+        if (percent == 0 && Status == ReadingStatus.WantToRead)
+        {
+            return;
+        }
+
+        if (Status != ReadingStatus.Reading)
+        {
+            ChangeStatus(ReadingStatus.Reading, changedAt);
+        }
+
+        ProgressPercent = percent;
     }
 
     public class Builder
@@ -118,6 +153,7 @@ public class ReadingListItem
             {
                 BookId = _bookId,
                 Status = _status,
+                ProgressPercent = _status == ReadingStatus.Finished ? FullProgress : 0,
                 AddedAt = _addedAt,
                 StartedAt = startedAt,
                 FinishedAt = finishedAt

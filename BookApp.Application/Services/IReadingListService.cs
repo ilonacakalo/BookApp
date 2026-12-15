@@ -25,6 +25,12 @@ namespace BookApp.Application.Services
             ReadingListStatus status,
             CancellationToken cancellationToken = default);
 
+        Task<ReadingProgressResult> UpdateProgressAsync(
+            int userId,
+            int bookId,
+            UpdateReadingProgressRequest request,
+            CancellationToken cancellationToken = default);
+
         Task<bool> RemoveBookAsync(
             int userId,
             int bookId,

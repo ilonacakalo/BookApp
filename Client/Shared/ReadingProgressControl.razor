@@ -1,0 +1,75 @@
+<div class="mt-3">
+    <div class="progress" role="progressbar" aria-label="Reading progress of @Item.Book.Title"
+         aria-valuenow="@Item.ProgressPercent" aria-valuemin="0" aria-valuemax="100" style="height: 1.25rem;">
+        <div class="progress-bar @(Item.Status == ReadingListStatus.Finished ? "bg-success" : "")"
+             style="width: @(Item.ProgressPercent)%">@Item.ProgressPercent%</div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+        <form class="input-group input-group-sm w-auto" @onsubmit="SavePercentAsync">
+            <input type="number" class="form-control" style="max-width: 6rem;" min="0" max="100" placeholder="Percent"
+                   aria-label="Progress in percent for @Item.Book.Title" disabled="@Disabled" @bind="percent" />
+            <span class="input-group-text">%</span>
+            <button type="submit" class="btn btn-outline-primary" disabled="@(Disabled || percent == null)">Update</button>
+        </form>
+
+        @if (HasPageCount)
+        {
+            <form class="input-group input-group-sm w-auto" @onsubmit="SavePageAsync">
+                <input type="number" class="form-control" style="max-width: 6rem;" min="0" max="@Item.Book.PageCount" placeholder="Page"
+                       aria-label="Current page of @Item.Book.Title" disabled="@Disabled" @bind="page" />
+                <span class="input-group-text">of @Item.Book.PageCount</span>
+                <button type="submit" class="btn btn-outline-primary" disabled="@(Disabled || page == null)">Update</button>
+            </form>
+        }
+    </div>
+
+    @if (validationMessage != null)
+    {
+        <div class="small text-danger mt-1" role="alert">@validationMessage</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ReadingListItemResponse Item { get; set; } = null!;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<UpdateReadingProgressRequest> OnSave { get; set; }
+
+    private int? percent;
+    private int? page;
+    private string? validationMessage;
+
+    private bool HasPageCount => Item.Book.PageCount is > 0;
+
+    private async Task SavePercentAsync()
+    {
+        if (percent is null or < 0 or > 100)
+        {
+            validationMessage = "Enter a percentage between 0 and 100.";
+            return;
+        }
+
+        validationMessage = null;
+        var request = new UpdateReadingProgressRequest { Percent = percent };
+        percent = null;
+
+        await OnSave.InvokeAsync(request);
+    }
+
+    private async Task SavePageAsync()
+    {
+        var pageCount = Item.Book.PageCount ?? 0;
+
+        if (page is null || page < 0 || page > pageCount)
+        {
+            validationMessage = $"Enter a page between 0 and {pageCount}.";
+            return;
+        }
+
+        validationMessage = null;
+        var request = new UpdateReadingProgressRequest { CurrentPage = page };
+        page = null;
+
+        await OnSave.InvokeAsync(request);
+    }
+}

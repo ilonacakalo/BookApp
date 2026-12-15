@@ -26,6 +26,7 @@ public static class ReadingListMappings
     {
         Book = entry.Book.ToResponse(),
         Status = entry.Status.ToContract(),
+        ProgressPercent = entry.ProgressPercent,
         AddedAt = entry.AddedAt,
         StartedAt = entry.StartedAt,
         FinishedAt = entry.FinishedAt

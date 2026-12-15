@@ -73,6 +73,9 @@
                             </button>
                         </div>
                     </div>
+
+                    <ReadingProgressControl Item="item" Disabled="isBusy"
+                                            OnSave="@(request => UpdateProgressAsync(item, request))" />
                 </li>
             }
         </ul>
@@ -114,6 +117,19 @@
             }
         }, "Changing the status failed. Please try again.");
     }
+
+    private Task UpdateProgressAsync(ReadingListItemResponse item, UpdateReadingProgressRequest request) =>
+        RunAsync(async () =>
+        {
+            try
+            {
+                await ReadingListApi.UpdateProgressAsync(item.Book.Id, request);
+            }
+            finally
+            {
+                await LoadAsync();
+            }
+        }, "Saving your progress failed. Please try again.");
 
     private Task RemoveAsync(ReadingListItemResponse item) => RunAsync(async () =>
     {
