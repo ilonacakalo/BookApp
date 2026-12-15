@@ -60,7 +60,11 @@ namespace BookApp.DAL.Repositories
 
                         ReviewCount = x.Book.Reviews.Count,
 
-                        IsAvailable = x.Book.Copies.Any(c => c.IsAvailable)
+                        IsAvailable = x.Book.Copies.Any(c => c.IsAvailable),
+
+                        AvailableCopies = x.Book.Copies.Count(c => c.IsAvailable),
+
+                        TotalCopies = x.Book.Copies.Count
                     }
                 })
                 .AsSingleQuery()

@@ -14,4 +14,7 @@ public class BookDetailResponse
     public double? AverageRating { get; set; }
     public int ReviewCount { get; set; }
     public bool IsAvailable { get; set; }
+    public int AvailableCopies { get; set; }
+    public int TotalCopies { get; set; }
+    public string AvailabilityStatus { get; set; } = string.Empty;
 }

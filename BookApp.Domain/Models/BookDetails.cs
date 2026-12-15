@@ -14,4 +14,6 @@ public class BookDetails
     public double? AverageRating { get; init; }
     public int ReviewCount { get; init; }
     public bool IsAvailable { get; init; }
+    public int AvailableCopies { get; init; }
+    public int TotalCopies { get; init; }
 }

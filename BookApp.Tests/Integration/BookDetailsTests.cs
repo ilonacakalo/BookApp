@@ -68,6 +68,9 @@ public class BookDetailsTests : IClassFixture<BookAppFactory>, IAsyncLifetime
         Assert.Equal(5.0, book.AverageRating);
         Assert.Equal(1, book.ReviewCount);
         Assert.False(book.IsAvailable);
+        Assert.Equal(0, book.AvailableCopies);
+        Assert.Equal(1, book.TotalCopies);
+        Assert.Equal("The only copy is currently borrowed", book.AvailabilityStatus);
     }
 
     [Fact]
