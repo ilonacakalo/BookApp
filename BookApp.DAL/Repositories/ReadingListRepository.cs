@@ -31,6 +31,7 @@ namespace BookApp.DAL.Repositories
                 .Select(x => new ReadingListEntry
                 {
                     Status = x.Status,
+                    ProgressPercent = x.ProgressPercent,
                     AddedAt = x.AddedAt,
                     StartedAt = x.StartedAt,
                     FinishedAt = x.FinishedAt,

@@ -17,6 +17,9 @@ public class ReadingListApiClient : ApiClientBase, IReadingListApiClient
     public Task ChangeStatusAsync(int bookId, ReadingListStatus status, CancellationToken cancellationToken = default) =>
         PutAsync($"api/reading-list/items/{bookId}/status", new UpdateReadingStatusRequest { Status = status }, cancellationToken);
 
+    public Task UpdateProgressAsync(int bookId, UpdateReadingProgressRequest request, CancellationToken cancellationToken = default) =>
+        PutAsync($"api/reading-list/items/{bookId}/progress", request, cancellationToken);
+
     public Task RemoveAsync(int bookId, CancellationToken cancellationToken = default) =>
         DeleteAsync($"api/reading-list/items/{bookId}", cancellationToken);
 }

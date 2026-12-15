@@ -50,6 +50,7 @@ namespace BookApp.DAL.Configurations
                         join.HasIndex(x => x.BookId);
 
                         join.Property(x => x.Status).IsRequired();
+                        join.Property(x => x.ProgressPercent).IsRequired().HasDefaultValue(0);
                         join.Property(x => x.AddedAt).IsRequired();
                     });
         }

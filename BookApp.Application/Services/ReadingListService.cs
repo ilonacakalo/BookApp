@@ -84,6 +84,48 @@ namespace BookApp.Application.Services
             return true;
         }
 
+        public async Task<ReadingProgressResult> UpdateProgressAsync(
+            int userId,
+            int bookId,
+            UpdateReadingProgressRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var item = await _repository.GetItemAsync(
+                userId, bookId, cancellationToken);
+
+            if (item == null)
+                return ReadingProgressResult.NotFound;
+
+            int percent;
+
+            if (request.Percent != null)
+            {
+                percent = request.Percent.Value;
+            }
+            else
+            {
+                var book = await _bookRepository.GetByIdAsync(
+                    bookId, cancellationToken);
+
+                if (book == null || book.PageCount is null or <= 0)
+                    return ReadingProgressResult.PageCountUnknown;
+
+                var page = request.CurrentPage ?? 0;
+                var pageCount = book.PageCount.Value;
+
+                if (page > pageCount)
+                    return ReadingProgressResult.PageOutOfRange;
+
+                percent = (int)(page * 100L / pageCount);
+            }
+
+            item.UpdateProgress(percent, DateTime.UtcNow);
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return ReadingProgressResult.Updated;
+        }
+
         public async Task<bool> RemoveBookAsync(
             int userId,
             int bookId,
