@@ -1,3 +1,4 @@
+using BookApp.Application.Availability;
 using BookApp.Contracts;
 using BookApp.Domain.Enums;
 using BookApp.Domain.Models;
@@ -27,7 +28,12 @@ public static class BookMappings
         Subjects = book.Subjects.ToList(),
         AverageRating = book.AverageRating,
         ReviewCount = book.ReviewCount,
-        IsAvailable = book.IsAvailable
+        IsAvailable = book.IsAvailable,
+        AvailableCopies = book.AvailableCopies,
+        TotalCopies = book.TotalCopies,
+        AvailabilityStatus = AvailabilityStatusStrategyFactory
+            .Create(book.AvailableCopies, book.TotalCopies)
+            .Describe(book.AvailableCopies, book.TotalCopies)
     };
 
     public static BookSummaryResponse ToResponse(this BookSearchItem book) => new()

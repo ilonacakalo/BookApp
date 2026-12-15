@@ -65,6 +65,8 @@
 
                 <ReadingListControl BookId="book.Id" />
 
+                <p class="small text-muted">@book.AvailabilityStatus</p>
+
                 @if (book.Subjects.Count > 0)
                 {
                     <div class="mb-3">

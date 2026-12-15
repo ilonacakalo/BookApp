@@ -30,7 +30,9 @@ public class BookDetailsRepository : IBookDetailsRepository
                 Subjects = b.BookSubjects.Select(bs => bs.Subject.Name).OrderBy(name => name).ToList(),
                 AverageRating = b.Reviews.Average(r => (double?)r.Rating),
                 ReviewCount = b.Reviews.Count,
-                IsAvailable = b.Copies.Any(c => c.IsAvailable)
+                IsAvailable = b.Copies.Any(c => c.IsAvailable),
+                AvailableCopies = b.Copies.Count(c => c.IsAvailable),
+                TotalCopies = b.Copies.Count
             })
             .AsSingleQuery()
             .FirstOrDefaultAsync(cancellationToken);

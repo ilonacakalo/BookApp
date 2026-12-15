@@ -5,6 +5,7 @@ using BookApp.DAL.Search.Sorting;
 using BookApp.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace BookApp.DAL;
 
@@ -17,7 +18,10 @@ public static class DependencyInjection
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IBookSearchRepository, BookSearchRepository>();
-        services.AddScoped<IBookDetailsRepository, BookDetailsRepository>();
+        services.AddScoped<BookDetailsRepository>();
+        services.AddScoped<IBookDetailsRepository>(sp => new LoggingBookDetailsRepository(
+            sp.GetRequiredService<BookDetailsRepository>(),
+            sp.GetRequiredService<ILogger<LoggingBookDetailsRepository>>()));
         services.AddScoped<ISubjectReadRepository, SubjectReadRepository>();
         services.AddScoped<IReadingListRepository, ReadingListRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
